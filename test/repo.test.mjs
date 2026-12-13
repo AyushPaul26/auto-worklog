@@ -163,3 +163,17 @@ test("commitsBetween still includes the checked-out detached commit", { skip: gi
   const subjects = commitsBetween(repo, start, end).map(({ subject }) => subject);
   assert.deepEqual(subjects.sort(), ["base", "detached work"]);
 });
+
+test("commitsBetween is not confused by a file named HEAD", { skip: gitSkip }, (t) => {
+  const repo = tmp();
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  git(repo, "init", "-q");
+  fs.writeFileSync(path.join(repo, "HEAD"), "not a ref");
+  git(repo, "add", ".");
+  git(repo, "commit", "-qm", "add a file named HEAD");
+
+  const start = new Date(Date.now() - 60000).toISOString();
+  const end = new Date(Date.now() + 60000).toISOString();
+  const subjects = commitsBetween(repo, start, end).map(({ subject }) => subject);
+  assert.deepEqual(subjects, ["add a file named HEAD"]);
+});
